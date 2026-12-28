@@ -1,28 +1,28 @@
 # 外卖领券比价助手（Operit ToolPkg）· AI Agent 执行手册
 
-> 版本 **0.1.0** · 子包 **`takeout_deals`** · 目标平台 **Android 版 Operit AI**
+> 版本 **0.2.0** · 子包 **`takeout_deals`** · 目标平台 **Android 版 Operit AI**
 >
-> **给 AI 的最高优先级约定**：领券只展示第三方 CPS 口令 / H5 入口，必须由用户手动到对应 App 领取；比价只读前台页面并记账。**遇到滑块、人机验证、登录、验证码或风控，整单立即暂停；绝不支付、提交订单，绝不代填登录信息 / 验证码 / 密码。** 本文件的 **MUST / MUST NOT** 均为硬约束。
+> **给 AI 的最高优先级约定**：支持全自动代领券（`auto_claim_coupons` 自动写入系统剪贴板/搜索密令并拉起 App 点击领券，默认跳过付费券包）；比价只读前台页面并记账。**遇到滑块、人机验证、登录、验证码或风控，整单立即暂停；绝不支付、提交订单或购买付费券包，绝不代填登录信息 / 验证码 / 密码。** 本文件的 **MUST / MUST NOT** 均为硬约束。
 
 ## 0. 快速抓取（AI 先读）
 
 | 项 | 值 |
 |---|---|
 | 仓库 | <https://github.com/pupugepu/operit-takeout-assistant> |
-| Release v0.1.0 | <https://github.com/pupugepu/operit-takeout-assistant/releases/tag/v0.1.0> |
-| `.toolpkg` 直链 | <https://github.com/pupugepu/operit-takeout-assistant/releases/download/v0.1.0/takeout_deals_assistant.toolpkg> |
-| 文件大小 | `44,978` 字节（43.9 KB） |
-| SHA-256 | `8cc2d290f5795080292a2d2dfe6f368a35c75a140ac2af13e5198a2151d36d9c` |
+| Release v0.2.0 | <https://github.com/pupugepu/operit-takeout-assistant/releases/tag/v0.2.0> |
+| `.toolpkg` 直链 | <https://github.com/pupugepu/operit-takeout-assistant/releases/download/v0.2.0/takeout_deals_assistant.toolpkg> |
+| 文件大小 | `58,870` 字节（57.5 KB） |
+| SHA-256 | `6ab12e832352a1bea73de5a3e657ed41ab8d2a9cf45a4778560d7a6308a72c2c` |
 | `toolpkg_id` | `com.local.takeout_deals_assistant` |
 | 显示名 | 外卖领券比价助手（`Takeout Deals & Price Comparison`） |
-| `version` | `0.1.0` |
+| `version` | `0.2.0` |
 | `api_version` | `1.0.0` |
 | `subpackages` | `[{ "id": "takeout_deals", "entry": "packages/takeout_deals.js" }]` |
 | Toolbox UI ID | `takeout_status_panel`（`runtime: "compose_dsl"`，标题「外卖领券比价状态」，`params: {}`） |
 | `main.js` | 导出 `registerToolPkg()`；注册唯一 Toolbox UI 模块并返回 `true` |
 | manifest 其他实读值 | `schema_version: 1`，`main: "main.js"`，`enabled_by_default: true`，`logo: "logo"`（`resources/logo.svg`） |
 | 目标环境 | Android 版 Operit AI；需无障碍、Shizuku、通知权限；截图 / 屏幕捕获为可选权限；推荐原生多模态主模型 `deepseek-flash` |
-| 工具总数 | METADATA 声明 10 项 = **9 个可调用导出工具 + 1 个 `usage_advice` 纯提示** |
+| 工具总数 | METADATA 声明 12 项 = **11 个可调用导出工具 + 1 个 `usage_advice` 纯提示**（v0.2.0 新增 `auto_claim_coupons`、`set_clipboard_code`，`ui_action_safe` 新增安全导航 `press_key`） |
 
 - 运行能力全部在手机端 Operit 内完成，PC 只用于开发 / 打包。
 - 唯一的外部联网行为：用户或 AI 调用 `fetch_takeout_coupons` 且本地没有新鲜缓存时，向第三方券源发起 GET。比价是读取本机已登录 App 的页面并写本地状态，不调用外卖平台隐藏接口。
@@ -32,21 +32,21 @@
 ### 1.1 下载并校验
 
 1. 目标文件：Android 共享存储的 `Download/takeout_deals_assistant.toolpkg`（完整路径通常为 `/sdcard/Download/takeout_deals_assistant.toolpkg`）。不要解压、不要改扩展名。
-2. 下载后必须同时满足：**字节数 = `44978`**，**SHA-256（不区分大小写）= `8cc2d290f5795080292a2d2dfe6f368a35c75a140ac2af13e5198a2151d36d9c`**。
+2. 下载后必须同时满足：**字节数 = `58870`**，**SHA-256（不区分大小写）= `6ab12e832352a1bea73de5a3e657ed41ab8d2a9cf45a4778560d7a6308a72c2c`**。
 
 ```sh
 # Android / Linux shell（curl、sha256sum 可用时）
 PKG=/sdcard/Download/takeout_deals_assistant.toolpkg
-curl -fL --retry 3 -o "$PKG" "https://github.com/pupugepu/operit-takeout-assistant/releases/download/v0.1.0/takeout_deals_assistant.toolpkg"
-wc -c < "$PKG"                 # 必须为 44978
+curl -fL --retry 3 -o "$PKG" "https://github.com/pupugepu/operit-takeout-assistant/releases/download/v0.2.0/takeout_deals_assistant.toolpkg"
+wc -c < "$PKG"                 # 必须为 58870
 sha256sum "$PKG" | awk '{print tolower($1)}'
-# 必须为 8cc2d290f5795080292a2d2dfe6f368a35c75a140ac2af13e5198a2151d36d9c
+# 必须为 6ab12e832352a1bea73de5a3e657ed41ab8d2a9cf45a4778560d7a6308a72c2c
 ```
 
 ```powershell
 # Windows PowerShell（供 AI 或用户在 PC 上校验）
 $pkg = "$env:USERPROFILE\Downloads\takeout_deals_assistant.toolpkg"
-Invoke-WebRequest -Uri "https://github.com/pupugepu/operit-takeout-assistant/releases/download/v0.1.0/takeout_deals_assistant.toolpkg" -OutFile $pkg
+Invoke-WebRequest -Uri "https://github.com/pupugepu/operit-takeout-assistant/releases/download/v0.2.0/takeout_deals_assistant.toolpkg" -OutFile $pkg
 (Get-Item $pkg).Length
 (Get-FileHash $pkg -Algorithm SHA256).Hash.ToLower()
 ```
@@ -84,7 +84,7 @@ Invoke-WebRequest -Uri "https://github.com/pupugepu/operit-takeout-assistant/rel
 takeout_deals:get_assistant_status({})
 ```
 
-   必须得到可解析的正常 JSON 对象，至少核对：`ok:true`、`status:"OK"`、`toolpkg_id:"com.local.takeout_deals_assistant"`、`plugin_version:"0.1.0"`、`api_version:"1.0.0"`、`global_status` 为 `IDLE|RUNNING|PAUSED_AWAITING_HUMAN|CANCELLED` 之一、`auto_resume_seconds:null`，并含 `session` / `platform_results` / `coupon_cache` / `config_dir` / `env_configured`。全新安装且无历史状态时 `global_status` 通常为 `IDLE`。
+   必须得到可解析的正常 JSON 对象，至少核对：`ok:true`、`status:"OK"`、`toolpkg_id:"com.local.takeout_deals_assistant"`、`plugin_version:"0.2.0"`、`api_version:"1.0.0"`、`global_status` 为 `IDLE|RUNNING|PAUSED_AWAITING_HUMAN|CANCELLED` 之一、`auto_resume_seconds:null`，并含 `session` / `platform_results` / `coupon_cache` / `config_dir` / `env_configured`。全新安装且无历史状态时 `global_status` 通常为 `IDLE`。
 4. 返回 `ok:false` / `STATE_CORRUPT` / `STATE_READ_FAILED` 均不算验收通过。`state.json` 损坏会 fail-closed，绝不能被当作「空闲」或被 AI 擅自删除；请交用户人工检查。
 5. **安全红线**：安装、验收和后续使用中，禁止尝试未经授权的后台直领、逆向签名脚本或非公开发券接口；禁止绕过支付、验证码、登录或其他人机硬闸。
 
@@ -171,6 +171,27 @@ takeout_deals:get_assistant_status({})
 - 归一化：同时兼容新键 `扫码领取/H5网页跳转领取`、旧键 `聚合H5页面`（对象 / 数组 / 字符串）与 `查找更多优惠券`；`coupon_code` 原样透传，不 trim、不改写；上游缺字段时为空串。
 - 关键错误码：`INVALID_PLATFORM`、`INVALID_ENDPOINT`、`NET_API_UNAVAILABLE`、`NETWORK_TIMEOUT`（15000 ms）、`NETWORK_ERROR`、`HTTP_STATUS_ERROR`（带 `http_status`）、`INVALID_JSON`、`UPSTREAM_ERROR`、`INVALID_FEED_SCHEMA`、`UNSUPPORTED_FEED_SCHEMA`，以及配置 / 文件错误。
 - **输出红线**：必须向用户说明这是第三方 CPS 促销口令 / H5，需手动到对应 App 领取；绝不声称「已自动到账」「已领到」「保证可用」。
+
+### 3.2.1 `takeout_deals:auto_claim_coupons`（v0.2.0 新增，全自动领券主入口）
+
+自动拉取或复用三平台券源，按平台串行将口令写入 Android 系统剪贴板（`clipboard_popup`）或在 App 搜索框输入搜索密令（`search_keyword`），拉起美团 / 京东 / 淘宝 App 并自动识别点击弹窗与「一键领取 / 立即领取 / 免费领取 / 开心收下」等按钮。**默认跳过付费券包（如 9.9 元购年卡 / 开通会员）；全程带支付硬闸和人工暂停硬闸。**
+
+| 参数 | 类型 | 必填 | 默认 / 枚举 | 说明 |
+|---|---|---|---|---|
+| `platforms` | `array` | 否 | 省略 = 全部三个按序串行 | 可选 `meituan`、`jd`、`taobao` |
+| `force_refresh` | `boolean` | 否 | `false` | 是否忽略 30 分钟缓存强制刷新券源 |
+| `max_coupons_per_platform` | `integer` | 否 | `3`（范围 `1–10`） | 单平台最多自动尝试领取的券数 |
+| `max_steps_per_coupon` | `integer` | 否 | `5`（范围 `2–10`） | 单张券在 App 内最多自动巡检/点击步数 |
+| `skip_paid_promos` | `boolean` | 否 | `true` | 自动跳过付费券包/开通年卡类活动 |
+| `include_search_codes` | `boolean` | 否 | `true` | 是否同时处理搜索框密令型优惠券 |
+| `stop_on_first_claimed` | `boolean` | 否 | `false` | 单平台成功领到 1 张即切下一平台 |
+| `coupon_titles` | `array` | 否 | — | 可选标题关键词过滤 |
+
+返回值：`{ ok, status, started_at, finished_at, platforms, summary, results, markdown, report_markdown, message }`；`results[].status` 区分 `claimed` / `already_claimed` / `clicked_unverified` / `unavailable` / `no_popup_detected` / `skipped_paid_promo` / `payment_blocked` / `human_required` / `error`。遇到滑块/登录/验证码立即锁存 `PAUSED_AWAITING_HUMAN` 并通知人工。
+
+### 3.2.2 `takeout_deals:set_clipboard_code`（v0.2.0 新增）
+
+将指定口令原文逐字写入 Android 系统剪贴板（优先 `Tools.System.setClipboard`，回退 Operit Java Bridge `ClipboardManager`）。参数：`{ text: string（必填） }`。
 
 ### 3.3 `takeout_deals:build_search_plan`
 
