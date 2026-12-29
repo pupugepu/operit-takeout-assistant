@@ -11,8 +11,8 @@
 | 仓库 | <https://github.com/pupugepu/operit-takeout-assistant> |
 | Release v0.2.0 | <https://github.com/pupugepu/operit-takeout-assistant/releases/tag/v0.2.0> |
 | `.toolpkg` 直链 | <https://github.com/pupugepu/operit-takeout-assistant/releases/download/v0.2.0/takeout_deals_assistant.toolpkg> |
-| 文件大小 | `58,870` 字节（57.5 KB） |
-| SHA-256 | `6ab12e832352a1bea73de5a3e657ed41ab8d2a9cf45a4778560d7a6308a72c2c` |
+| 文件大小 | `59,821` 字节（58.4 KB） |
+| SHA-256 | `501a300753ce854c5659edf6edcb805d484c9542da107e35ec71698015d88c16` |
 | `toolpkg_id` | `com.local.takeout_deals_assistant` |
 | 显示名 | 外卖领券比价助手（`Takeout Deals & Price Comparison`） |
 | `version` | `0.2.0` |
@@ -32,15 +32,15 @@
 ### 1.1 下载并校验
 
 1. 目标文件：Android 共享存储的 `Download/takeout_deals_assistant.toolpkg`（完整路径通常为 `/sdcard/Download/takeout_deals_assistant.toolpkg`）。不要解压、不要改扩展名。
-2. 下载后必须同时满足：**字节数 = `58870`**，**SHA-256（不区分大小写）= `6ab12e832352a1bea73de5a3e657ed41ab8d2a9cf45a4778560d7a6308a72c2c`**。
+2. 下载后必须同时满足：**字节数 = `59821`**，**SHA-256（不区分大小写）= `501a300753ce854c5659edf6edcb805d484c9542da107e35ec71698015d88c16`**。
 
 ```sh
 # Android / Linux shell（curl、sha256sum 可用时）
 PKG=/sdcard/Download/takeout_deals_assistant.toolpkg
 curl -fL --retry 3 -o "$PKG" "https://github.com/pupugepu/operit-takeout-assistant/releases/download/v0.2.0/takeout_deals_assistant.toolpkg"
-wc -c < "$PKG"                 # 必须为 58870
+wc -c < "$PKG"                 # 必须为 59821
 sha256sum "$PKG" | awk '{print tolower($1)}'
-# 必须为 6ab12e832352a1bea73de5a3e657ed41ab8d2a9cf45a4778560d7a6308a72c2c
+# 必须为 501a300753ce854c5659edf6edcb805d484c9542da107e35ec71698015d88c16
 ```
 
 ```powershell
@@ -186,6 +186,7 @@ takeout_deals:get_assistant_status({})
 | `include_search_codes` | `boolean` | 否 | `true` | 是否同时处理搜索框密令型优惠券 |
 | `stop_on_first_claimed` | `boolean` | 否 | `false` | 单平台成功领到 1 张即切下一平台 |
 | `coupon_titles` | `array` | 否 | — | 可选标题关键词过滤 |
+| `display_mode` | `string` | 否 | `"auto"` | `auto`（优先后台虚拟屏静默执行，不可用自动回退主屏）\| `virtual`（仅虚拟屏）\| `main`（直接主屏无障碍执行） |
 
 返回值：`{ ok, status, started_at, finished_at, platforms, summary, results, markdown, report_markdown, message }`；`results[].status` 区分 `claimed` / `already_claimed` / `clicked_unverified` / `unavailable` / `no_popup_detected` / `skipped_paid_promo` / `payment_blocked` / `human_required` / `error`。遇到滑块/登录/验证码立即锁存 `PAUSED_AWAITING_HUMAN` 并通知人工。
 
